@@ -96,7 +96,11 @@ export const ChinaMap = memo(function ChinaMap({
     return map;
   }, [activities]);
 
-  const visitedCount = provinceCount.size;
+  // Keep the unnamed outline on the map but exclude it from province totals.
+  const provinces = paths.filter(({ name }) => name);
+  const visitedCount = provinces.filter(({ name }) =>
+    provinceCount.has(name)
+  ).length;
   const displayProvince = hoveredProvince ?? selectedProvince;
   const displayCount = displayProvince
     ? (provinceCount.get(displayProvince) ?? 0)
@@ -147,7 +151,7 @@ export const ChinaMap = memo(function ChinaMap({
                 {visitedCount}
               </span>
               <span>
-                / {features.length || 35}{' '}
+                / {provinces.length || '…'}{' '}
                 {locale === 'zh' ? '省份' : 'provinces'}
               </span>
             </>
@@ -207,6 +211,7 @@ export const ChinaMap = memo(function ChinaMap({
                 onMouseLeave={() => setHoveredProvince(null)}
                 role={visited && onSelectProvince ? 'button' : undefined}
                 tabIndex={visited && onSelectProvince ? 0 : undefined}
+                aria-hidden={!name}
                 aria-label={`${name} · ${count} ${locale === 'zh' ? '次活动' : 'activities'}`}
                 aria-pressed={
                   visited && onSelectProvince ? isSelected : undefined

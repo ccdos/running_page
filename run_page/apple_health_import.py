@@ -26,6 +26,7 @@ import re
 import xml.etree.ElementTree as ET
 import zipfile
 from collections import Counter
+from functools import cache
 from pathlib import Path
 
 
@@ -145,6 +146,57 @@ def simplify_points(
     return kept
 
 
+@cache
+def province_polygons():
+    """Index the same GeoJSON polygons as the dashboard, without a network lookup."""
+    path = Path(__file__).resolve().parents[1] / "src/assets/china-provinces.json"
+    polygons = []
+    for feature in json.loads(path.read_bytes())["features"]:
+        name = feature["properties"]["name"]
+        if not name:  # The map includes an unnamed decorative outline.
+            continue
+        geometry = feature["geometry"]
+        coordinates = geometry["coordinates"]
+        parts = [coordinates] if geometry["type"] == "Polygon" else coordinates
+        for rings in parts:
+            xs, ys = zip(*rings[0])
+            polygons.append((min(xs), max(xs), min(ys), max(ys), name, rings))
+    return polygons
+
+
+def inside_ring(lon: float, lat: float, ring: list[list[float]]) -> bool:
+    """Ray crossing test in GeoJSON longitude/latitude order."""
+    inside = False
+    x0, y0 = ring[-1]
+    for x1, y1 in ring:
+        if (y0 > lat) != (y1 > lat):
+            crossing = x0 + (lat - y0) * (x1 - x0) / (y1 - y0)
+            if lon < crossing:
+                inside = not inside
+        x0, y0 = x1, y1
+    return inside
+
+
+def point_province(lat: float, lon: float) -> str | None:
+    for west, east, south, north, name, rings in province_polygons():
+        if west <= lon <= east and south <= lat <= north:
+            if inside_ring(lon, lat, rings[0]) and not any(
+                inside_ring(lon, lat, hole) for hole in rings[1:]
+            ):
+                return name
+    return None
+
+
+def route_province(points: list[tuple[float, float, float | None]]) -> str | None:
+    """Only assign a province when a majority of distinct sample indices agree."""
+    if len(points) < 2:
+        return None
+    samples = {0, len(points) // 2, len(points) - 1}
+    votes = Counter(point_province(*points[i][:2]) for i in samples)
+    name, count = votes.most_common(1)[0]
+    return name if count > len(samples) // 2 else None
+
+
 def read_route(route_path: Path) -> dict[str, object]:
     root = ET.parse(route_path).getroot()
     points: list[tuple[float, float, float | None]] = []
@@ -171,6 +223,7 @@ def read_route(route_path: Path) -> dict[str, object]:
     return {
         "summary_polyline": encode_polyline([(p[0], p[1]) for p in simplified]),
         "elevation_gain": round(elevation_gain, 1),
+        "location_country": route_province(points),
         "raw_points": len(points),
         "encoded_points": len(simplified),
     }
@@ -265,7 +318,7 @@ def parse_workouts(
                         "start_date_local": start_local.replace(tzinfo=None).isoformat(
                             sep=" "
                         ),
-                        "location_country": None,
+                        "location_country": route_data.get("location_country"),
                         "summary_polyline": route_data["summary_polyline"],
                         "average_heartrate": average_hr,
                         "average_speed": (
@@ -382,6 +435,8 @@ def main() -> None:
     with_hr = sum(item["average_heartrate"] is not None for item in workouts)
     print(f"Imported {len(workouts)} workouts: {dict(types)}")
     print(f"Routes: {routed}; heart-rate averages: {with_hr} ({filled} reconstructed)")
+    provinces = Counter(item["location_country"] for item in workouts if item["location_country"])
+    print(f"Province matches: {provinces.total()} workouts in {len(provinces)} provinces")
     print(f"Wrote {args.output} ({args.output.stat().st_size / 1024 / 1024:.1f} MiB)")
 
 
