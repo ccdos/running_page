@@ -22,7 +22,7 @@
    - For old data: To include `Elevation Gain` for past activities, perform a full reimport.
    - To show the 'Elevation Gain' column, modify `SHOW_ELEVATION_GAIN` in `src/utils/const.ts`
    - note: `Elevation Gain` may be inaccurate. You can use Strava's "Correct Elevation" or Garmin's "Elev Corrections" feature for more precise data.
-6. 本项目现在默认使用 MapCN（免费）。如果你选择使用 Mapbox，请获取你自己的 token。请勿使用项目维护者的 token - 查看此 [issue](https://github.com/yihong0618/running_page/issues/643) 和 [issue #1055](https://github.com/yihong0618/running_page/issues/1055)
+6. Dashboard 主题使用 MapLibre GL JS 和 CARTO 底图，经典主题默认使用 MapCN。若在经典主题选择 Mapbox，请获取你自己的 token。请勿使用项目维护者的 token - 查看此 [issue](https://github.com/yihong0618/running_page/issues/643) 和 [issue #1055](https://github.com/yihong0618/running_page/issues/1055)
 
 ![running_page](https://socialify.git.ci/yihong0618/running_page/image?description=1&font=Inter&forks=1&issues=1&language=1&logo=https%3A%2F%2Fraw.githubusercontent.com%2Fshaonianche%2Fgallery%2Fmaster%2Frunning_page%2Frunning_page_logo_150*150.jpg&owner=1&pulls=1&stargazers=1&theme=Light)
 
@@ -141,7 +141,7 @@ R.I.P. 希望大家都能健康顺利的跑过终点，逝者安息。
 1. GitHub Actions 自动同步跑步数据，生成展示页面
 2. 支持 Vercel（推荐）和 GitHub Pages 自动部署
 3. React Hooks
-4. Mapbox 进行地图展示
+4. Dashboard 使用 MapLibre GL JS 展示路线，足迹地图使用本地省界数据。参见 [Apple 健康运动数据更新指南](docs/Apple健康运动数据更新指南.md)。
 5. Nike、Strava、佳明（佳明中国）及 Keep 等，自动备份 GPX 数据，方便备份及上传到其它软件
 6. 支持终端界面（TUI）本地浏览运动数据
 
@@ -286,6 +286,8 @@ docker run -itd -p 80:80   running_page:latest
 
 ## 替换 Mapbox token
 
+Dashboard 用户可以跳过本节。
+
 > **安全提示**: Mapbox token 已从 `src/themes/classic/utils/const.ts` 迁移到 `config.yml` 以获得更好的安全管理。
 >
 > **对于 GitHub Actions / 自动部署**:
@@ -323,7 +325,7 @@ pnpm develop
 
 ## 更改默认地图服务样式（经典主题）
 
-> 如果使用**经典（classic）**主题，你可以通过修改经典主题的配置来自定义地图显示。Dashboard 主题默认使用 Mapbox（通过 `config.yml` 配置）。
+> 如果使用**经典（classic）**主题，你可以通过修改经典主题的配置来自定义地图显示。Dashboard 主题使用 MapLibre GL JS 和 CARTO，无需配置 Mapbox Token。
 
 ```typescript
 const MAP_TILE_VENDOR = 'mapcn'; // 默认（免费！）

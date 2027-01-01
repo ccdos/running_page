@@ -22,7 +22,7 @@
    - For old data: To include `Elevation Gain` for past activities, perform a full reimport.
    - To show the 'Elevation Gain' column, modify `SHOW_ELEVATION_GAIN` in `src/utils/const.ts`
    - note: `Elevation Gain` may be inaccurate. You can use Strava's "Correct Elevation" or Garmin's "Elev Corrections" feature for more precise data.
-6. This project now uses MapCN (free) by default. If you choose to use Mapbox, please get your own token.  Do not use the project maintainer's token - check this [issue](https://github.com/yihong0618/running_page/issues/643) and [issue #1055](https://github.com/yihong0618/running_page/issues/1055)
+6. Dashboard uses MapLibre GL JS with CARTO basemaps. Classic defaults to MapCN. If you choose Mapbox in Classic, please get your own token.  Do not use the project maintainer's token - check this [issue](https://github.com/yihong0618/running_page/issues/643) and [issue #1055](https://github.com/yihong0618/running_page/issues/1055)
 
 <p align="center">
   <img width="150" src="https://raw.githubusercontent.com/shaonianche/gallery/master/running_page/running_page_logo.png" />
@@ -144,7 +144,7 @@ English | [简体中文](https://github.com/yihong0618/running_page/blob/master/
 1. GitHub Actions automatically synchronizes running data and generates page displays
 2. Support for Vercel (recommended) and GitHub Pages automated deployment
 3. React Hooks
-4. Mapbox for map display
+4. MapLibre GL JS for Dashboard routes and local province boundaries for the footprint map
 5. Supports most sports apps such as nike strava...
 6. Support for metric and imperial units
 7. Terminal UI (TUI) for browsing activities locally
@@ -283,6 +283,8 @@ Open your browser and visit localhost:80
 
 ### Modifying Mapbox token
 
+Dashboard users can skip this section.
+
 > **Security Notice**: The Mapbox token has been migrated from `src/themes/classic/utils/const.ts` to `config.yml` for better security management.
 >
 > **For GitHub Actions / Automated Deployment**:
@@ -320,7 +322,7 @@ pnpm develop
 
 ## Change Default Map Tile Style (Classic Theme)
 
-> If using the **classic** theme, you can customize the map tile style in the classic theme's configuration. The dashboard theme uses Mapbox by default (configured via `config.yml`).
+> If using the **classic** theme, you can customize the map tile style in the classic theme's configuration. Dashboard uses MapLibre GL JS with CARTO basemaps and needs no Mapbox token.
 
 ```typescript
 const MAP_TILE_VENDOR = 'mapcn'; // Default (free!)
